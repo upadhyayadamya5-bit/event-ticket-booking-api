@@ -1,6 +1,7 @@
 package ticket_booking_api;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 import java.time.LocalDateTime;
 
 @Entity
@@ -10,11 +11,21 @@ public class Event {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "name is required")
     private String name;
+
+    @NotBlank(message = "city is required")
     private String city;
+
+    @NotNull(message = "eventTime is required")
     private LocalDateTime eventTime;
+
+    @Positive(message = "ticketPrice must be greater than 0")
     private double ticketPrice;
+
+    @Min(value = 1, message = "totalSeats must be at least 1")
     private int totalSeats;
+
     private int availableSeats;
 
     @Version
