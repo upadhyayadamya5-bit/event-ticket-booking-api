@@ -1,39 +1,28 @@
 package ticket_booking_api;
 
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
 
 @Service
 public class BookingService {
 
-    private final EventRepository eventRepository;
-    private final BookingRepository bookingRepository;
+    private static final int MAX_ATTEMPTS = 20;
 
-    public BookingService(EventRepository eventRepository, BookingRepository bookingRepository) {
-        this.eventRepository = eventRepository;
-        this.bookingRepository = bookingRepository;
+    private final BookingTransaction bookingTransaction;
+
+    public BookingService(BookingTransaction bookingTransaction) {
+        this.bookingTransaction = bookingTransaction;
     }
 
-    @Transactional
     public Booking book(Long eventId, String customerName, int seats) {
-        Event event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new EventNotFoundException(eventId));
-
-        if (event.getAvailableSeats() < seats) {
-            throw new InsufficientSeatsException(seats, event.getAvailableSeats());
+        ConcurrencyFailureException lastFailure = null;
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            try {
+                return bookingTransaction.bookOnce(eventId, customerName, seats);
+            } catch (ConcurrencyFailureException e) {
+                lastFailure = e;
+            }
         }
-
-        event.setAvailableSeats(event.getAvailableSeats() - seats);
-        eventRepository.save(event);
-
-        Booking booking = new Booking();
-        booking.setEvent(event);
-        booking.setCustomerName(customerName);
-        booking.setSeats(seats);
-        booking.setStatus(Booking.Status.CONFIRMED);
-        booking.setBookedAt(LocalDateTime.now());
-        return bookingRepository.save(booking);
+        throw lastFailure;
     }
 }
