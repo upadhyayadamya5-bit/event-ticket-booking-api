@@ -1,9 +1,11 @@
 package ticket_booking_api;
 
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/events")
@@ -16,8 +18,10 @@ public class EventController {
     }
 
     @GetMapping
-    public List<Event> getAll() {
-        return repository.findAll();
+    public PagedModel<Event> getAll(
+            @RequestParam(defaultValue = "") String city,
+            @PageableDefault(size = 10, sort = "eventTime") Pageable pageable) {
+        return new PagedModel<>(repository.findByCityContainingIgnoreCase(city, pageable));
     }
 
     @GetMapping("/{id}")
