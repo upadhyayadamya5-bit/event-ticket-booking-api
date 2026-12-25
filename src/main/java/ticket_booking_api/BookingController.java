@@ -28,4 +28,9 @@ public class BookingController {
     public List<Booking> list(@PathVariable Long eventId) {
         return bookingRepository.findByEventId(eventId);
     }
+
+    @DeleteMapping("/{bookingId}")
+    public Booking cancel(@PathVariable Long eventId, @PathVariable Long bookingId) {
+        return bookingService.cancel(eventId, bookingId);
+    }
 }

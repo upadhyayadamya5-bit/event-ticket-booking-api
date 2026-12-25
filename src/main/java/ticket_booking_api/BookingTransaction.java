@@ -36,4 +36,20 @@ public class BookingTransaction {
         booking.setBookedAt(LocalDateTime.now());
         return bookingRepository.save(booking);
     }
+
+    @Transactional
+    public Booking cancelOnce(Long eventId, Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .filter(b -> b.getEvent().getId().equals(eventId))
+                .orElseThrow(() -> new BookingNotFoundException(bookingId));
+
+        if (booking.getStatus() == Booking.Status.CANCELLED) {
+            throw new BookingAlreadyCancelledException(bookingId);
+        }
+
+        booking.setStatus(Booking.Status.CANCELLED);
+        Event event = booking.getEvent();
+        event.setAvailableSeats(event.getAvailableSeats() + booking.getSeats());
+        return booking;
+    }
 }
