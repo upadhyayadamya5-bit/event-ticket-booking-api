@@ -12,9 +12,11 @@ import org.springframework.web.bind.annotation.*;
 public class EventController {
 
     private final EventRepository repository;
+    private final BookingRepository bookingRepository;
 
-    public EventController(EventRepository repository) {
+    public EventController(EventRepository repository, BookingRepository bookingRepository) {
         this.repository = repository;
+        this.bookingRepository = bookingRepository;
     }
 
     @GetMapping
@@ -51,6 +53,9 @@ public class EventController {
     public void delete(@PathVariable Long id) {
         if (!repository.existsById(id)) {
             throw new EventNotFoundException(id);
+        }
+        if (bookingRepository.existsByEventId(id)) {
+            throw new EventHasBookingsException(id);
         }
         repository.deleteById(id);
     }

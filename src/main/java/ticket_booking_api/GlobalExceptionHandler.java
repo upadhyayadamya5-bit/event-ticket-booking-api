@@ -17,7 +17,8 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler({InsufficientSeatsException.class, BookingAlreadyCancelledException.class})
+    @ExceptionHandler({InsufficientSeatsException.class, BookingAlreadyCancelledException.class,
+            EventHasBookingsException.class})
     public ResponseEntity<Map<String, Object>> handleConflict(RuntimeException ex) {
         return error(HttpStatus.CONFLICT, ex.getMessage());
     }
