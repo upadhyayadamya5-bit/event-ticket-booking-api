@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SeatSure: event tickets</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eeeaf6;--card:#fff;--ink:#24143d;--soft:#655a7a;--go:#ffb000;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#160d27;--card:#261a3d;--ink:#f3effa;--soft:#b5a9cc;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px}
+h1{font-size:2.6rem;line-height:1.1;margin:0 0 4px;font-weight:800}
+h2{margin:32px 0 8px}
+p{margin:0;color:var(--soft)}
+input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--soft);background:var(--card);color:var(--ink)}
+button{cursor:pointer;background:var(--go);color:#24143d;border-color:var(--go);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.ticket{display:grid;grid-template-columns:1fr auto;background:var(--card);border-radius:14px;margin:14px 0}
+.info{padding:16px}
+.info h3{margin:0;font-size:1.35rem}
+.stub{padding:16px;border-left:3px dashed var(--bg);display:flex;flex-direction:column;gap:8px;align-items:stretch;justify-content:center;width:150px}
+.stub b{font-size:1.3rem;text-align:center}
+#msg{position:sticky;top:0;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;margin:12px 0}
+#msg:empty{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>SeatSure</h1>
+  <p>Book seats for concerts and shows. No seat is sold twice.</p>
+
+  <div class="row" id="login">
+    <input id="user" placeholder="Username" autocomplete="username">
+    <input id="pass" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
+    <button id="in">Log in</button>
+    <button id="reg">Create account</button>
+  </div>
+  <div class="row" id="who" hidden><span id="name"></span><button id="out">Log out</button></div>
+  <div id="msg" role="status"></div>
+
+  <section id="admin" hidden>
+    <h2>Add an event</h2>
+    <div class="row">
+      <input id="en" placeholder="Event name">
+      <input id="ec" placeholder="City">
+      <input id="et" type="datetime-local" aria-label="Date and time">
+      <input id="ep" type="number" min="1" placeholder="Price (₹)">
+      <input id="es" type="number" min="1" placeholder="Total seats">
+      <button id="add">Add event</button>
+    </div>
+  </section>
+
+  <h2>Events</h2>
+  <div class="row"><input id="city" placeholder="Search by city"><button id="find">Search</button></div>
+  <div id="events"><p>Loading events. This can take a minute if the server was asleep.</p></div>
+
+  <h2>Your bookings</h2>
+  <p>Shows bookings made in this browser.</p>
+  <div id="mine"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let token = '', username = '';
+
+function say(text) { $('msg').textContent = text; }
+
+async function api(path, method = 'GET', body) {
+  const headers = {};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (body) headers['Content-Type'] = 'application/json';
+  const res = await fetch('/api' + path, { method, headers, body: body && JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok) return data;
+  if (res.status === 401) throw new Error('Wrong login, or your session ended. Log in again.');
+  if (data.errors) throw new Error(Object.values(data.errors).join(', '));
+  throw new Error(typeof data.error === 'string' && data.status === 409 && path !== '/auth/register'
+    ? data.error : res.status === 409 ? 'That username is taken.' : 'Request failed (' + res.status + ')');
+}
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+function ticket(title, detail, ...side) {
+  const card = el('div', undefined, 'ticket');
+  const info = el('div', undefined, 'info');
+  info.append(el('h3', title), el('p', detail));
+  const stub = el('div', undefined, 'stub');
+  stub.append(...side);
+  card.append(info, stub);
+  return card;
+}
+
+const key = () => 'bookings-' + username;
+const saved = () => JSON.parse(localStorage.getItem(key()) || '[]');
+
+function run(action) {
+  return async () => {
+    try { say(''); await action(); }
+    catch (e) { say(e.message); }
+  };
+}
+
+async function loadEvents() {
+  const data = await api('/events?size=50&city=' + encodeURIComponent($('city').value));
+  $('events').replaceChildren(...data.content.map(ev => {
+    const seats = el('input');
+    seats.type = 'number'; seats.min = 1; seats.value = 1;
+    seats.setAttribute('aria-label', 'Number of seats');
+    const btn = el('button', ev.availableSeats ? 'Book' : 'Sold out');
+    btn.disabled = !ev.availableSeats;
+    btn.onclick = run(async () => {
+      if (!token) throw new Error('Log in first to book seats.');
+      const b = await api(`/events/${ev.id}/bookings`, 'POST', { seats: Number(seats.value) });
+      localStorage.setItem(key(), JSON.stringify([...saved(), { id: b.id, eventId: ev.id, name: ev.name, seats: b.seats }]));
+      await loadEvents(); showMine();
+      say(`Booked ${b.seats} seat(s) for ${ev.name}.`);
+    });
+    const when = new Date(ev.eventTime).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+    return ticket(ev.name, `${ev.city}, ${when}. ${ev.availableSeats} of ${ev.totalSeats} seats left.`,
+      el('b', '₹' + ev.ticketPrice), seats, btn);
+  }));
+  if (!data.content.length) $('events').append(el('p', 'No events found. Try another city.'));
+}
+
+function showMine() {
+  const list = token ? saved() : [];
+  $('mine').replaceChildren(...list.map(b => {
+    const btn = el('button', 'Cancel booking');
+    btn.onclick = run(async () => {
+      await api(`/events/${b.eventId}/bookings/${b.id}`, 'DELETE');
+      localStorage.setItem(key(), JSON.stringify(saved().filter(x => x.id !== b.id)));
+      await loadEvents(); showMine();
+      say('Booking cancelled. The seats are available again.');
+    });
+    return ticket(b.name, `${b.seats} seat(s), booking number ${b.id}`, btn);
+  }));
+  if (!list.length) $('mine').append(el('p', token ? 'Nothing booked yet.' : 'Log in to book and cancel.'));
+}
+
+function signedIn() {
+  const claims = token ? JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) : {};
+  username = claims.sub || '';
+  $('login').hidden = !!token;
+  $('who').hidden = !token;
+  $('name').textContent = 'Logged in as ' + username;
+  $('admin').hidden = claims.role !== 'ADMIN';
+  showMine();
+}
+
+async function login() {
+  const data = await api('/auth/login', 'POST', { username: $('user').value, password: $('pass').value });
+  token = data.token; $('pass').value = '';
+  signedIn();
+}
+
+$('in').onclick = run(login);
+$('reg').onclick = run(async () => {
+  token = '';
+  await api('/auth/register', 'POST', { username: $('user').value, password: $('pass').value });
+  await login();
+  say('Account created.');
+});
+$('out').onclick = () => { token = ''; signedIn(); say(''); };
+$('find').onclick = run(loadEvents);
+$('add').onclick = run(async () => {
+  await api('/events', 'POST', {
+    name: $('en').value, city: $('ec').value, eventTime: $('et').value || null,
+    ticketPrice: Number($('ep').value), totalSeats: Number($('es').value)
+  });
+  await loadEvents();
+  say('Event added.');
+});
+
+signedIn();
+run(loadEvents)();
+</script>
+</body>
+</html>
