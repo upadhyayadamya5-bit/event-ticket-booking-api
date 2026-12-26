@@ -2,7 +2,10 @@
 
 A REST API to manage events and book seats, built so that simultaneous requests cannot oversell an event.
 
-**Stack:** Java 21, Spring Boot, Spring Security (JWT), Spring Data JPA, H2, Maven, JUnit
+**Live:** https://event-ticket-booking-api-8101.onrender.com/api/events
+(free hosting, so the first request can take about a minute)
+
+**Stack:** Java 21, Spring Boot, Spring Security (JWT), Spring Data JPA, PostgreSQL, H2, Maven, JUnit, Docker
 
 ## Features
 - Create, view, update and delete events, with input validation
@@ -15,16 +18,14 @@ A REST API to manage events and book seats, built so that simultaneous requests 
 ## Preventing double booking
 Each event has a `@Version` field (optimistic locking). If two requests update the same event at once, one is rejected and retried with fresh data, up to 20 attempts.
 
-A JUnit test sends 30 simultaneous requests for 10 seats and checks that exactly 10 succeed. Without the retry, only 6 succeeded in one run.
+A JUnit test (on H2) sends 30 simultaneous requests for 10 seats and checks that exactly 10 succeed. Without the retry, only 6 succeeded in one run.
 
-## Run it
+## Run it locally
 ```
 .\mvnw spring-boot:run
 .\mvnw test
 ```
-The app runs on http://localhost:8080. Data is held in memory and resets on restart.
-
-The default admin password and JWT secret are for local use only. Set `ADMIN_PASSWORD` and `JWT_SECRET` (at least 32 characters) before deploying.
+Runs on http://localhost:8080 with an in-memory H2 database. The deployed app uses PostgreSQL, set through `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `ADMIN_PASSWORD` and `JWT_SECRET`.
 
 ## Endpoints
 | Method | URL | Who |
@@ -39,5 +40,3 @@ The default admin password and JWT secret are for local use only. Set `ADMIN_PAS
 | POST | /api/events/{eventId}/bookings | Logged in |
 | GET | /api/events/{eventId}/bookings | Admin |
 | DELETE | /api/events/{eventId}/bookings/{bookingId} | Owner or admin |
-
-Send the token as `Authorization: Bearer <token>`.
