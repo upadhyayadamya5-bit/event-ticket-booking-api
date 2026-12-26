@@ -1,5 +1,6 @@
 package ticket_booking_api;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.time.LocalDateTime;
@@ -28,6 +29,9 @@ public class Event {
 
     private int availableSeats;
 
+    @JsonIgnore
+    private String secretInfo;
+
     @Version
     private Long version;
 
@@ -45,5 +49,8 @@ public class Event {
     public void setTotalSeats(int totalSeats) { this.totalSeats = totalSeats; }
     public int getAvailableSeats() { return availableSeats; }
     public void setAvailableSeats(int availableSeats) { this.availableSeats = availableSeats; }
+    public String getSecretInfo() { return secretInfo; }
+    public void setSecretInfo(String secretInfo) { this.secretInfo = secretInfo; }
+    public boolean isHasSecret() { return secretInfo != null && !secretInfo.isBlank(); }
     public Long getVersion() { return version; }
 }
