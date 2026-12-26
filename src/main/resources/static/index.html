@@ -25,6 +25,25 @@ button{cursor:pointer;background:var(--go);color:#24143d;border-color:var(--go);
 #msg{position:sticky;top:0;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;margin:12px 0}
 #msg:empty{display:none}
 [hidden]{display:none!important}
+:root{--bg:#0d0620;--card:#21123fdd;--ink:#fff;--soft:#cbbdea;color-scheme:dark}
+body{min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;
+  background:
+    conic-gradient(from 150deg at 12% -5%,transparent,#ff2e9355 30deg,transparent 60deg),
+    conic-gradient(from 150deg at 88% -5%,transparent,#00d4ff55 30deg,transparent 60deg),
+    conic-gradient(from 155deg at 50% -10%,transparent,#ffb00040 25deg,transparent 50deg),
+    radial-gradient(ellipse at 50% 115%,#7b2ff7aa,transparent 65%),
+    #0d0620}
+body::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.35;
+  background-image:
+    radial-gradient(#ffb000 1.5px,transparent 2px),
+    radial-gradient(#ff2e93 1.5px,transparent 2px),
+    radial-gradient(#00d4ff 1px,transparent 1.5px);
+  background-size:130px 130px,190px 190px,90px 90px;
+  background-position:0 0,60px 90px,30px 45px}
+h1{font-size:3.4rem;text-shadow:0 0 24px #ff2e93}
+.ticket{border:1px solid #ffffff22;box-shadow:0 10px 30px #0008}
+.ticket:hover{border-color:#ffb000;box-shadow:0 0 24px #ffb00055}
 </style>
 </head>
 <body>
