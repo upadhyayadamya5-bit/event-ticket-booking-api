@@ -2,8 +2,7 @@
 
 A REST API to manage events and book seats, built so that simultaneous requests cannot oversell an event.
 
-**Live:** https://event-ticket-booking-api-8101.onrender.com/api/events
-(free hosting, so the first request can take about a minute)
+**Try it live (Swagger):** https://event-ticket-booking-api-8101.onrender.com/swagger-ui.html
 
 **Stack:** Java 21, Spring Boot, Spring Security (JWT), Spring Data JPA, PostgreSQL, H2, Maven, JUnit, Docker
 
