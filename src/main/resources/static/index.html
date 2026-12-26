@@ -1,206 +1,183 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SeatSure: event tickets</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<title>SeatSure</title>
 <style>
-:root{--bg:#eeeaf6;--card:#fff;--ink:#24143d;--soft:#655a7a;--go:#ffb000;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#160d27;--card:#261a3d;--ink:#f3effa;--soft:#b5a9cc;color-scheme:dark}}
+:root{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+body{margin:0;min-height:100vh;color:#fff;font:16px/1.5 system-ui,sans-serif;background:#0d0620}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+ conic-gradient(from 150deg at 12% -5%,transparent,#ff2e9355 30deg,transparent 60deg),
+ conic-gradient(from 150deg at 88% -5%,transparent,#00d4ff55 30deg,transparent 60deg),
+ radial-gradient(ellipse at 50% 115%,#7b2ff7aa,transparent 65%),#0d0620}
 main{max-width:760px;margin:auto;padding:24px 16px}
-h1{font-size:2.6rem;line-height:1.1;margin:0 0 4px;font-weight:800}
-h2{margin:32px 0 8px}
-p{margin:0;color:var(--soft)}
-input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--soft);background:var(--card);color:var(--ink)}
-button{cursor:pointer;background:var(--go);color:#24143d;border-color:var(--go);font-weight:600}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.ticket{display:grid;grid-template-columns:1fr auto;background:var(--card);border-radius:14px;margin:14px 0}
-.info{padding:16px}
-.info h3{margin:0;font-size:1.35rem}
-.stub{padding:16px;border-left:3px dashed var(--bg);display:flex;flex-direction:column;gap:8px;align-items:stretch;justify-content:center;width:150px}
-.stub b{font-size:1.3rem;text-align:center}
-#msg{position:sticky;top:0;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;margin:12px 0}
-#msg:empty{display:none}
+h1{font-size:3.4rem;margin:0;text-shadow:0 0 24px #ff2e93}
+input,button{font:inherit;padding:10px 14px;border-radius:8px;border:1px solid #ffffff55;background:#21123f;color:#fff;margin:0 6px 8px 0}
+button{background:#ffb000;color:#1a0b2e;border:0;font-weight:700;cursor:pointer}
+.ticket{background:#21123fdd;border:1px solid #ffffff22;border-radius:14px;padding:16px;margin-bottom:14px}
+.ticket:hover{border-color:#ffb000}
+.ticket h3{margin:0}
+.ticket p{margin:4px 0 10px;color:#cbbdea}
+.ticket .fast{color:#ff7ab8;font-weight:700}
+#msg{background:#fff;color:#1a0b2e;padding:10px 14px;border-radius:8px}
 [hidden]{display:none!important}
-:root{--bg:#0d0620;--card:#21123fdd;--ink:#fff;--soft:#cbbdea;color-scheme:dark}
-body{min-height:100vh}
-body::before{content:"";position:fixed;inset:0;z-index:-1;
-  background:
-    conic-gradient(from 150deg at 12% -5%,transparent,#ff2e9355 30deg,transparent 60deg),
-    conic-gradient(from 150deg at 88% -5%,transparent,#00d4ff55 30deg,transparent 60deg),
-    conic-gradient(from 155deg at 50% -10%,transparent,#ffb00040 25deg,transparent 50deg),
-    radial-gradient(ellipse at 50% 115%,#7b2ff7aa,transparent 65%),
-    #0d0620}
-body::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.35;
-  background-image:
-    radial-gradient(#ffb000 1.5px,transparent 2px),
-    radial-gradient(#ff2e93 1.5px,transparent 2px),
-    radial-gradient(#00d4ff 1px,transparent 1.5px);
-  background-size:130px 130px,190px 190px,90px 90px;
-  background-position:0 0,60px 90px,30px 45px}
-h1{font-size:3.4rem;text-shadow:0 0 24px #ff2e93}
-.ticket{border:1px solid #ffffff22;box-shadow:0 10px 30px #0008}
-.ticket:hover{border-color:#ffb000;box-shadow:0 0 24px #ffb00055}
 </style>
 </head>
 <body>
 <main>
-  <h1>SeatSure</h1>
-  <p>Book seats for concerts and shows. No seat is sold twice.</p>
-
-  <div class="row" id="login">
-    <input id="user" placeholder="Username" autocomplete="username">
-    <input id="pass" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
-    <button id="in">Log in</button>
-    <button id="reg">Create account</button>
-  </div>
-  <div class="row" id="who" hidden><span id="name"></span><button id="out">Log out</button></div>
-  <div id="msg" role="status"></div>
-
-  <section id="admin" hidden>
-    <h2>Add an event</h2>
-    <div class="row">
-      <input id="en" placeholder="Event name">
-      <input id="ec" placeholder="City">
-      <input id="et" type="datetime-local" aria-label="Date and time">
-      <input id="ep" type="number" min="1" placeholder="Price (₹)">
-      <input id="es" type="number" min="1" placeholder="Total seats">
-      <button id="add">Add event</button>
-    </div>
-  </section>
-
-  <h2>Events</h2>
-  <div class="row"><input id="city" placeholder="Search by city"><button id="find">Search</button></div>
-  <div id="events"><p>Loading events. This can take a minute if the server was asleep.</p></div>
-
-  <h2>Your bookings</h2>
-  <p>Shows bookings made in this browser.</p>
-  <div id="mine"></div>
+<h1>SeatSure</h1>
+<p>Book seats for concerts and shows. No seat is sold twice. Demo project: no real tickets.</p>
+<div id="guest">
+ <input id="user" placeholder="Username"><input id="pass" type="password" placeholder="Password (8+ characters)">
+ <button id="login">Log in</button><button id="register">Create account</button>
+</div>
+<div id="member" hidden><span id="who"></span> <button id="logout">Log out</button></div>
+<p id="msg" hidden></p>
+<section id="admin" hidden>
+ <h2>Add an event</h2>
+ <input id="name" placeholder="Name"><input id="city" placeholder="Venue or city"><input id="time" type="datetime-local"><input id="price" type="number" placeholder="Price"><input id="seats" type="number" placeholder="Seats">
+ <button id="add">Add event</button>
+</section>
+<h2>Events</h2>
+<input id="query" placeholder="Search by venue or city"><button id="search">Search</button>
+<div id="events"></div>
+<h2>Your bookings</h2>
+<p>Shows bookings made in this browser.</p>
+<div id="bookings"></div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-let token = '', username = '';
+let token = null, username = '', role = '';
 
-function say(text) { $('msg').textContent = text; }
+function say(text) { $('msg').textContent = text; $('msg').hidden = false; }
 
 async function api(path, method = 'GET', body) {
   const headers = {};
   if (token) headers.Authorization = 'Bearer ' + token;
   if (body) headers['Content-Type'] = 'application/json';
   const res = await fetch('/api' + path, { method, headers, body: body && JSON.stringify(body) });
-  const data = await res.json().catch(() => ({}));
-  if (res.ok) return data;
-  if (res.status === 401) throw new Error('Wrong login, or your session ended. Log in again.');
-  if (data.errors) throw new Error(Object.values(data.errors).join(', '));
-  throw new Error(typeof data.error === 'string' && data.status === 409 && path !== '/auth/register'
-    ? data.error : res.status === 409 ? 'That username is taken.' : 'Request failed (' + res.status + ')');
+  const text = await res.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch (e) {}
+  if (!res.ok) {
+    const detail = data && (data.errors ? Object.values(data.errors).join(', ') : data.error);
+    throw new Error(res.status === 401 ? 'Not logged in, or wrong username or password.' : detail || 'Request failed: ' + res.status);
+  }
+  return data;
 }
 
-function el(tag, text, cls) {
-  const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
-  if (cls) e.className = cls;
-  return e;
+function run(action) { return async () => { try { await action(); } catch (e) { say(e.message); } }; }
+
+function el(tag, text, parent) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.appendChild(node);
+  return node;
 }
 
-function ticket(title, detail, ...side) {
-  const card = el('div', undefined, 'ticket');
-  const info = el('div', undefined, 'info');
-  info.append(el('h3', title), el('p', detail));
-  const stub = el('div', undefined, 'stub');
-  stub.append(...side);
-  card.append(info, stub);
-  return card;
+const saved = () => { try { return JSON.parse(localStorage.getItem('b:' + username)) || []; } catch (e) { return []; } };
+const store = list => localStorage.setItem('b:' + username, JSON.stringify(list));
+
+async function load() {
+  const data = await api('/events?size=50&city=' + encodeURIComponent($('query').value));
+  $('events').textContent = '';
+  if (!data.content.length) el('p', 'No events found.', $('events'));
+  data.content.forEach(showEvent);
+  showBookings();
 }
 
-const key = () => 'bookings-' + username;
-const saved = () => JSON.parse(localStorage.getItem(key()) || '[]');
+function showEvent(ev) {
+  const card = el('div', '', $('events'));
+  card.className = 'ticket';
+  el('h3', ev.name, card);
+  const date = new Date(ev.eventTime);
+  const days = Math.ceil((date - new Date()) / 86400000);
+  el('p', `${ev.city}, ${date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}. ₹${ev.ticketPrice}. ${ev.availableSeats} of ${ev.totalSeats} seats left.`, card);
+  el('p', days > 1 ? `${days} days to go` : days === 1 ? 'Less than a day to go' : 'Event has started', card);
+  if (ev.availableSeats > 0 && ev.availableSeats <= ev.totalSeats * 0.2) el('p', 'Filling fast', card).className = 'fast';
 
-function run(action) {
-  return async () => {
-    try { say(''); await action(); }
-    catch (e) { say(e.message); }
-  };
-}
-
-async function loadEvents() {
-  const data = await api('/events?size=50&city=' + encodeURIComponent($('city').value));
-  $('events').replaceChildren(...data.content.map(ev => {
-    const seats = el('input');
-    seats.type = 'number'; seats.min = 1; seats.value = 1;
-    seats.setAttribute('aria-label', 'Number of seats');
-    const btn = el('button', ev.availableSeats ? 'Book' : 'Sold out');
-    btn.disabled = !ev.availableSeats;
-    btn.onclick = run(async () => {
-      if (!token) throw new Error('Log in first to book seats.');
-            const total = ev.ticketPrice * Number(seats.value);
-      if (!confirm(`Pay ₹${total} for ${seats.value} seat(s) at ${ev.name}?\nDemo only: no real money is taken.`)) return;
-      const b = await api(`/events/${ev.id}/bookings`, 'POST', { seats: Number(seats.value) });
-      localStorage.setItem(key(), JSON.stringify([...saved(), { id: b.id, eventId: ev.id, name: ev.name, seats: b.seats }]));
-      await loadEvents(); showMine();
-      say(`Booked ${b.seats} seat(s) for ${ev.name}.`);
-    });
-    const when = new Date(ev.eventTime).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
-    return ticket(ev.name, `${ev.city}, ${when}. ${ev.availableSeats} of ${ev.totalSeats} seats left.`,
-      el('b', '₹' + ev.ticketPrice), seats, btn);
-  }));
-  if (!data.content.length) $('events').append(el('p', 'No events found. Try another city.'));
-}
-
-function showMine() {
-  const list = token ? saved() : [];
-  $('mine').replaceChildren(...list.map(b => {
-    const btn = el('button', 'Cancel booking');
-    btn.onclick = run(async () => {
-      await api(`/events/${b.eventId}/bookings/${b.id}`, 'DELETE');
-      localStorage.setItem(key(), JSON.stringify(saved().filter(x => x.id !== b.id)));
-      await loadEvents(); showMine();
-      say('Booking cancelled. The seats are available again.');
-    });
-    return ticket(b.name, `${b.seats} seat(s), booking number ${b.id}`, btn);
-  }));
-  if (!list.length) $('mine').append(el('p', token ? 'Nothing booked yet.' : 'Log in to book and cancel.'));
-}
-
-function signedIn() {
-  const claims = token ? JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) : {};
-  username = claims.sub || '';
-  $('login').hidden = !!token;
-  $('who').hidden = !token;
-  $('name').textContent = 'Logged in as ' + username;
-  $('admin').hidden = claims.role !== 'ADMIN';
-  showMine();
-}
-
-async function login() {
-  const data = await api('/auth/login', 'POST', { username: $('user').value, password: $('pass').value });
-  token = data.token; $('pass').value = '';
-  signedIn();
-}
-
-$('in').onclick = run(login);
-$('reg').onclick = run(async () => {
-  token = '';
-  await api('/auth/register', 'POST', { username: $('user').value, password: $('pass').value });
-  await login();
-  say('Account created.');
-});
-$('out').onclick = () => { token = ''; signedIn(); say(''); };
-$('find').onclick = run(loadEvents);
-$('add').onclick = run(async () => {
-  await api('/events', 'POST', {
-    name: $('en').value, city: $('ec').value, eventTime: $('et').value || null,
-    ticketPrice: Number($('ep').value), totalSeats: Number($('es').value)
+  const count = el('input', '', card);
+  count.type = 'number'; count.min = 1; count.value = 1;
+  el('button', 'Book', card).onclick = run(async () => {
+    if (!token) return say('Log in first to book seats.');
+    const n = Number(count.value);
+    if (!confirm(`Pay ₹${ev.ticketPrice * n} for ${n} seat(s) at ${ev.name}?\nDemo only: no real money is taken.`)) return;
+    const booking = await api(`/events/${ev.id}/bookings`, 'POST', { seats: n });
+    store([...saved(), { id: booking.id, eventId: ev.id, name: ev.name, seats: n }]);
+    say('Booked.');
+    await load();
   });
-  await loadEvents();
-  say('Event added.');
-});
 
-signedIn();
-run(loadEvents)();
+  if (role === 'ADMIN') {
+    el('button', 'Set surprise', card).onclick = run(async () => {
+      const secret = prompt('Surprise for members:');
+      if (!secret) return;
+      await api(`/events/${ev.id}/secret`, 'PUT', { secret });
+      say('Surprise saved.');
+      await load();
+    });
+  }
+  if (ev.hasSecret) {
+    const reveal = el('button', token ? 'Reveal surprise' : '🔒 Log in to reveal the surprise', card);
+    reveal.onclick = run(async () => {
+      if (!token) return say('Log in to see the surprise.');
+      const data = await api(`/events/${ev.id}/secret`);
+      reveal.textContent = '🎉 ' + data.secret;
+    });
+  }
+}
+
+function showBookings() {
+  const box = $('bookings');
+  box.textContent = '';
+  const list = token ? saved() : [];
+  if (!list.length) el('p', 'Nothing booked yet.', box);
+  list.forEach(b => {
+    const row = el('div', `${b.name}: ${b.seats} seat(s) `, box);
+    el('button', 'Cancel booking', row).onclick = run(async () => {
+      await api(`/events/${b.eventId}/bookings/${b.id}`, 'DELETE');
+      store(saved().filter(x => x.id !== b.id));
+      say('Booking cancelled.');
+      await load();
+    });
+  });
+}
+
+function refreshHeader() {
+  $('guest').hidden = !!token;
+  $('member').hidden = !token;
+  $('admin').hidden = role !== 'ADMIN';
+  $('who').textContent = 'Logged in as ' + username;
+}
+
+async function logIn() {
+  const name = $('user').value.trim();
+  const data = await api('/auth/login', 'POST', { username: name, password: $('pass').value });
+  token = data.token;
+  username = name;
+  role = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role;
+  $('pass').value = '';
+  refreshHeader();
+  say('Welcome, ' + name + '.');
+  await load();
+}
+
+$('login').onclick = run(logIn);
+$('register').onclick = run(async () => {
+  await api('/auth/register', 'POST', { username: $('user').value.trim(), password: $('pass').value });
+  await logIn();
+});
+$('logout').onclick = run(async () => { token = null; username = ''; role = ''; refreshHeader(); say('Logged out.'); await load(); });
+$('search').onclick = run(load);
+$('add').onclick = run(async () => {
+  await api('/events', 'POST', { name: $('name').value, city: $('city').value, eventTime: $('time').value || null,
+    ticketPrice: Number($('price').value), totalSeats: Number($('seats').value) });
+  say('Event added.');
+  await load();
+});
+run(load)();
 </script>
 </body>
 </html>
