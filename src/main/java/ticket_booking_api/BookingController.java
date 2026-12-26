@@ -2,6 +2,7 @@ package ticket_booking_api;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,8 +21,9 @@ public class BookingController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Booking book(@PathVariable Long eventId, @Valid @RequestBody BookingRequest request) {
-        return bookingService.book(eventId, request.customerName(), request.seats());
+    public Booking book(@PathVariable Long eventId, @Valid @RequestBody BookingRequest request,
+                        Authentication auth) {
+        return bookingService.book(eventId, auth.getName(), request.seats());
     }
 
     @GetMapping
@@ -30,7 +32,15 @@ public class BookingController {
     }
 
     @DeleteMapping("/{bookingId}")
-    public Booking cancel(@PathVariable Long eventId, @PathVariable Long bookingId) {
+    public Booking cancel(@PathVariable Long eventId, @PathVariable Long bookingId,
+                          Authentication auth) {
+        boolean isAdmin = auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        bookingRepository.findById(bookingId)
+                .filter(b -> isAdmin || b.getCustomerName().equals(auth.getName()))
+                .orElseThrow(() -> new BookingNotFoundException(bookingId));
+
         return bookingService.cancel(eventId, bookingId);
     }
 }
