@@ -136,6 +136,8 @@ async function loadEvents() {
     btn.disabled = !ev.availableSeats;
     btn.onclick = run(async () => {
       if (!token) throw new Error('Log in first to book seats.');
+            const total = ev.ticketPrice * Number(seats.value);
+      if (!confirm(`Pay ₹${total} for ${seats.value} seat(s) at ${ev.name}?\nDemo only: no real money is taken.`)) return;
       const b = await api(`/events/${ev.id}/bookings`, 'POST', { seats: Number(seats.value) });
       localStorage.setItem(key(), JSON.stringify([...saved(), { id: b.id, eventId: ev.id, name: ev.name, seats: b.seats }]));
       await loadEvents(); showMine();
